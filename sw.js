@@ -1,11 +1,17 @@
 /* Offline-cache för Rulla tunnband — bumpa CACHE när något i listan ändras. */
-var CACHE = 'kotten-tunnband-v2';
+var CACHE = 'kotten-tunnband-v3';
 var ASSETS = [
   './',
   'index.html',
   'larare.html',
   'app.js',
-  'kotten.js',
+  'kotten-figur.js',
+  'skal.js',
+  'kotten/hej.svg',
+  'kotten/vantar.svg',
+  'kotten/forsok.svg',
+  'kotten/godkand.svg',
+  'kotten/jublar.svg',
   'sma-ljud.js',
   'ljudknapp.js',
   'manifest.webmanifest',

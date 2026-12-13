@@ -99,7 +99,7 @@
     return say(t);
   }
 
-  /* Skolappars kodsnutt (kotten.js): omgångar, nivåer och nya försök. Den laddas med defer från
+  /* Skolappars kodsnutt (www.skolappar.org/kotten.js): omgångar, nivåer och nya försök. Den laddas med defer från
      skolappar.org och kan komma efter barnets första tryck – då väntar händelserna en stund
      (högst 15 s). Går tyst förbi om den aldrig kommer. */
   var skVantar = [], skForsok = 0;
@@ -135,8 +135,9 @@
     valtT: 0, valtSkal: 0, valtOrsak: '',
     klarT: 0, festT: 0, kottenGlad: 0, roter: 0,
     partiklar: [], stjFlyg: [], knapp: null, knappIgen: null,
-    damm: 0, vink: 0
+    damm: 0, vink: 0, utanValt: 0, resultatVisat: false
   };
+  if (window.KOTTEN && KOTTEN.ladda) KOTTEN.ladda(['hej', 'vantar', 'forsok', 'godkand', 'jublar']);
   var L = {};
 
   function layout() {
@@ -181,7 +182,7 @@
     G.haller = false; G.hallT = 0; G.kraft = 0;
     G.fas = 'rullar'; G.fasT = 0;
     if (n === 0) {
-      G.tipsTot = 0;
+      G.tipsTot = 0; G.utanValt = 0; G.resultatVisat = false; G.stj = 0; G.partiklar = [];
       say('Rulla tunnbandet till Kotten!');
       sk('round_start');
     } else {
@@ -217,6 +218,7 @@
   function klarRunda() {
     G.fas = 'klar'; G.fasT = 0; G.klarT = 0;
     G.v = 0;
+    if (G.tips === 0) G.utanValt++;
     G.stj = Math.min(STJARNOR, G.stj + 1);
     G.kottenGlad = 1;
     ljudStjarna(G.stj - 1);
@@ -309,6 +311,15 @@
       G.x += G.v * dt;
       G.roter += (G.v / Math.max(18, L.r)) * dt;
       if (G.x > W * 0.40) { G.x = 0; }
+      /* resultatet när festen har börjat och berömmet hörts en stund */
+      if (G.festT > 1.8 && !G.resultatVisat && window.SKAL) {
+        G.resultatVisat = true;
+        SKAL.resultat({
+          klara: G.stj, av: STJARNOR,
+          rad1: G.utanValt + ' av ' + RUNDOR.length + ' sträckor utan att bandet välte',
+          rad2: 'Du rullade hela vägen fram till Kotten!'
+        });
+      }
     }
 
     if (G.fas === 'rullar' || G.fas === 'valt') {
@@ -502,13 +513,16 @@
     }
   }
 
-  function ritaKotten(x, y, bredd, glad, vink) {
-    ctx.save();
-    if (vink) { ctx.translate(x, y); ctx.rotate(vink); ctx.translate(-x, -y); }
-    if (window.KOTTEN && KOTTEN.drawAtFeet) {
-      KOTTEN.drawAtFeet(ctx, x, y, bredd, { wave: Math.min(1, 0.12 + glad * 0.88) });
-    }
-    ctx.restore();
+  /* Kottens humör efter vad som händer (Skolappars officiella figur, kotten/*.svg) */
+  function humor() {
+    if (G.fas === 'fest') return 'jublar';
+    if (G.fas === 'klar') return 'godkand';
+    if (G.fas === 'valt') return 'forsok';
+    if (G.fas === 'rullar') return 'vantar';
+    return 'hej';
+  }
+  function ritaKotten(x, y, bredd) {
+    if (window.KOTTEN && KOTTEN.drawAtFeet) KOTTEN.drawAtFeet(ctx, x, y, bredd, { mood: humor() });
   }
 
   function ritaTunnband(cx, cy, r, vinkel, valt) {
@@ -618,44 +632,6 @@
     }
   }
 
-  function ritaIntro() {
-    var fs = Math.max(22, Math.min(46, Math.min(W, H) * 0.055));
-    var tit = 'Rulla tunnband';
-    textB(tit, W * 0.5, H * (L.land ? 0.22 : 0.20), fs, '#4a3f39');
-    var fs2 = Math.max(14, Math.min(22, Math.min(W, H) * 0.027));
-    text('Håll fingret och släpp lagom', W * 0.5, H * (L.land ? 0.22 : 0.20) + fs * 0.95, fs2, 'rgba(61,53,41,0.78)');
-
-    /* spelknapp */
-    var br = L.knapp.r;
-    var by = L.knapp.y;
-    G.knapp = L.knapp;
-    ctx.beginPath(); ctx.arc(W * 0.5, by, br * 1.10, 0, 6.29);
-    ctx.fillStyle = 'rgba(255,253,246,0.35)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(W * 0.5, by, br, 0, 6.29);
-    ctx.fillStyle = '#5dc878'; ctx.fill();
-    ctx.lineWidth = Math.max(3, br * 0.09); ctx.strokeStyle = '#3f9c5c'; ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(W * 0.5 - br * 0.26, by - br * 0.36);
-    ctx.lineTo(W * 0.5 + br * 0.42, by);
-    ctx.lineTo(W * 0.5 - br * 0.26, by + br * 0.36);
-    ctx.closePath(); ctx.fillStyle = K.vit; ctx.fill();
-  }
-
-  function ritaFest() {
-    var fs = Math.max(26, Math.min(52, Math.min(W, H) * 0.065));
-    textB('Fest!', W * 0.5, H * 0.18, fs, '#4a3f39');
-    var fs2 = Math.max(13, Math.min(20, Math.min(W, H) * 0.025));
-    text('Du rullade hela vägen!', W * 0.5, H * 0.18 + fs * 0.92, fs2, 'rgba(61,53,41,0.78)');
-
-    var bw = Math.max(190, Math.min(300, W * 0.30)), bh = Math.max(56, Math.min(76, H * 0.09));
-    var bx = W * 0.5 - bw / 2, by = H * 0.86 - bh;
-    G.knappIgen = { x: bx, y: by, w: bw, h: bh };
-    rrect(bx, by, bw, bh, bh / 2);
-    ctx.fillStyle = '#5dc878'; ctx.fill();
-    ctx.lineWidth = Math.max(3, bh * 0.055); ctx.strokeStyle = '#3f9c5c'; ctx.stroke();
-    text('En gång till?', W * 0.5, by + bh / 2, Math.min(24, bh * 0.36), K.vit);
-  }
-
   function draw() {
     try {
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -667,9 +643,8 @@
         mark();
         tradOchBlommor();
         ritaTunnband(W * 0.32, L.gy - L.r, L.r, 0.6, 0);
-        ritaKotten(W * 0.76, L.gy, L.ks, 0.35 + 0.25 * Math.sin(G.tid * 2.2), 0);
-        ritaIntro();
-        return;
+        ritaKotten(W * 0.76, L.gy, L.ks);
+        return;   /* startskärmen är HTML ovanpå (skal.js) */
       }
 
       mark();
@@ -679,8 +654,7 @@
       var kx = G.fas === 'fest' ? W * 0.80
              : L.hx + (G.dist - G.cam) + L.r * 2.0 + L.ks * 0.40;
       if (kx < W + L.ks * 1.2) {
-        var glad = G.fas === 'klar' || G.fas === 'fest' ? 1 : 0.25 + 0.2 * Math.sin(G.tid * 1.8);
-        ritaKotten(kx, L.gy, L.ks, glad, 0);
+        ritaKotten(kx, L.gy, L.ks);
       }
 
       /* bandet */
@@ -695,7 +669,7 @@
       /* Kotten som reser upp bandet */
       if (G.fas === 'valt') {
         var hk = L.hx + L.r * (3.7 - 1.2 * Math.min(1, G.valtT / 0.5));
-        ritaKotten(hk, L.gy, L.ks * 0.92, 0.3, 0);
+        ritaKotten(hk, L.gy, L.ks * 0.92);
       }
 
       ritaKraftmatare();
@@ -716,7 +690,7 @@
         ctx.restore();
       }
 
-      if (G.fas === 'fest') ritaFest();
+      /* resultatet är HTML ovanpå (skal.js) */
 
       /* talad mening som text om rösten inte hörs */
       if (textTid < 2.4 && texten && G.fas !== 'fest') {
@@ -740,21 +714,8 @@
   /* ---------------- inmatning ---------------- */
   function ned(x, y) {
     ac();
-    if (G.fas === 'intro') {
-      if (G.knapp && Math.hypot(x - G.knapp.x, y - G.knapp.y) < G.knapp.r * 1.25) {
-        borjaRunda(0);
-      } else {
-        borjaRunda(0);
-      }
-      return;
-    }
+    if (G.fas === 'intro') return;   /* startskärmen är HTML (skal.js) */
     if (G.fas === 'fest') {
-      var k = G.knappIgen;
-      if (k && x > k.x && x < k.x + k.w && y > k.y && y < k.y + k.h) {
-        G.stj = 0; G.partiklar = []; G.festT = 0;
-        borjaRunda(0);
-        return;
-      }
       G.haller = true; G.hallT = 0; G.kraft = 0;
       return;
     }
@@ -788,6 +749,14 @@
 
   window.addEventListener('resize', function () { resize(); });
   window.addEventListener('orientationchange', function () { setTimeout(resize, 120); });
+
+  /* ---------------- startskärmen och resultatet (skal.js) ---------------- */
+  function tillStart() {
+    G.fas = 'intro'; G.lvl = 0; G.stj = 0; G.partiklar = []; G.stjFlyg = [];
+    G.x = 0; G.cam = 0; G.v = 0; G.haller = false; G.kraft = 0; texten = '';
+    if (window.__rostStopp) window.__rostStopp();
+  }
+  if (window.SKAL) SKAL.koppla({ spela: function () { ac(); borjaRunda(0); }, igen: function () { ac(); borjaRunda(0); }, tillbaka: tillStart });
 
   /* ---------------- testkrok ---------------- */
   window.__tt = {

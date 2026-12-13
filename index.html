@@ -1,13 +1,13 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="sv">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rulla tunnband – lek med Kotten</title>
 <meta name="description" content="Rulla ett tunnband över ängen fram till Kotten. Håll fingret och släpp lagom – knuffa mjukt, inte för fort. Lek för barn 4–7 år.">
 <meta name="theme-color" content="#cfeaf6">
 <meta name="skolappar:kotten" content="top-left">
-<meta name="skolappar:version" content="2">
+<meta name="skolappar:version" content="3">
 <meta name="skolappar:updated" content="2026-12-13">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- Skolappars kodsnutt: anonyma räkningar av hur appen används, och klassläget (skolappar.event) -->
@@ -19,57 +19,122 @@
 <link rel="canonical" href="https://rullatunnband.skolappar.org/">
 <meta property="og:url" content="https://rullatunnband.skolappar.org/">
 <meta property="og:image" content="https://rullatunnband.skolappar.org/delningsbild.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root { color-scheme: light; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #cfeaf6; }
-  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif; }
   canvas { display: block; touch-action: none; width: 100vw; height: 100vh; }
-  #vuxen {
-    position: fixed; left: 10px; bottom: 8px; z-index: 5;
-    font: 500 12px/1.35 ui-rounded, 'Trebuchet MS', system-ui, sans-serif;
-    color: rgba(61,53,41,0.62); max-width: min(340px, 62vw);
+  :root {
+    --accent: #3f9c5c; --accentK: #2d7a45; --rubrik: #4a3f39; --black: #3d3529;
+    --tyst: #625a4e; --lank: #2f6b3d; --slojan: rgba(207, 234, 246, 0.45);
   }
-  #vuxen summary {
-    cursor: pointer; list-style: none; display: inline-block;
-    padding: 5px 10px; border-radius: 999px;
-    background: rgba(255,253,246,0.72); border: 1px solid rgba(61,53,41,0.14);
+  /* ---- startskärmen och resultatet (skal.js), HTML ovanpå spelets canvas ---- */
+  .lager {
+    position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+    /* Kottens hörn uppe till vänster (80 × 80) och ljudknappen uppe till höger hålls fria */
+    padding: calc(88px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right))
+             calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+    box-sizing: border-box; overflow-y: auto; -webkit-user-select: text; user-select: text;
+    touch-action: manipulation;   /* ingen zoom vid dubbeltryck */
+    background: var(--slojan);
   }
-  #vuxen summary::-webkit-details-marker { display: none; }
-  #vuxen[open] summary { background: rgba(255,253,246,0.94); }
-  #vuxen .ruta {
-    margin-top: 6px; padding: 10px 12px; border-radius: 12px;
-    background: rgba(255,253,246,0.94); border: 1px solid rgba(61,53,41,0.14);
-    max-height: 56vh; overflow: auto;
+  .lager[hidden] { display: none; }
+  .kort {
+    width: min(560px, 100%); margin: auto; box-sizing: border-box;
+    background: rgba(255, 253, 246, 0.97); border-radius: 24px; padding: 22px 24px 16px;
+    box-shadow: 0 10px 30px rgba(40, 44, 50, 0.18); text-align: center; color: var(--black);
+    font-family: ui-rounded, "Trebuchet MS", system-ui, sans-serif;
   }
-  #vuxen h2 { font-size: 13px; margin: 0 0 4px; }
-  #vuxen p { margin: 0 0 6px; }
-  #vuxen a { color: #2f6b3d; }
+  .kort .figur { width: 96px; height: 96px; display: block; margin: -4px auto 2px; }
+  .kort h1, .kort h2 { margin: 0 0 6px; font-size: clamp(30px, 6vmin, 46px); line-height: 1.1; color: var(--rubrik); }
+  .kort .mening { margin: 0 0 16px; font-size: clamp(17px, 2.6vmin, 21px); line-height: 1.4; }
+  .kort .huvud, .kort .andra {
+    display: inline-block; min-width: 200px; min-height: 64px; padding: 0 28px; margin: 4px 6px;
+    border: 0; border-radius: 999px; font: 800 26px/64px ui-rounded, "Trebuchet MS", system-ui, sans-serif;
+    color: #fff; background: var(--accent); box-shadow: 0 4px 0 var(--accentK); cursor: pointer;
+    touch-action: manipulation;
+  }
+  .kort .andra { min-width: 160px; font-size: 22px; color: var(--rubrik); background: #fff;
+    border: 3px solid var(--accent); line-height: 58px; box-shadow: none; }
+  .kort .huvud:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--accentK); }
+  .kort .huvud:focus-visible, .kort .andra:focus-visible { outline: 3px solid #2f6b7a; outline-offset: 3px; }
+  .kort .rad { margin: 14px 0 12px; font-size: 16px; color: var(--tyst); }
+  .kort details { text-align: left; margin: 8px 0 0; font-size: 15px; line-height: 1.5; }
+  .kort summary { cursor: pointer; font-weight: 700; color: var(--rubrik); padding: 8px 0; line-height: 28px; }
+  .kort details p { margin: 0 0 10px; }
+  .kort details a, .kort .version a { color: var(--lank); }
+  .kort .attr { font-size: 13px; color: var(--tyst); }
+  .kort .version { margin: 10px 0 0; font-size: 13px; color: var(--tyst); }
+  .kort .stjarnor { font-size: 44px; letter-spacing: 6px; margin: 2px 0 6px; }
+  .kort .stjarnor .full { color: #ffc93a; text-shadow: 0 1px 0 #dda52a; }
+  .kort .stjarnor .tom { color: #e3d8c2; }
+  .kort .res1 { margin: 0; font-size: 24px; font-weight: 800; }
+  .kort .res2 { margin: 4px 0 14px; font-size: 18px; color: var(--tyst); }
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Rulla tunnband – en lek där du knuffar ett tunnband fram till Kotten"></canvas>
 
-<details id="vuxen">
-  <summary>För dig som är vuxen</summary>
-  <div class="ruta">
-    <h2>Rulla tunnband</h2>
-    <p>Ett gammalt rullspel: tunnbandet ska rulla hela vägen fram till Kotten. Barnet håller fingret på skärmen och släpper för att knuffa. Hur länge fingret hålls bestämmer hur hård knuffen blir – en mjuk knuff när bandet saktat in är lagom.</p>
-    <p>Bandet saktar in av sig självt. Knuffar man när det redan rullar fort välter det, och stannar det helt lägger det sig ner. Då reser Kotten upp det igen och leken fortsätter på samma ställe. Det finns ingen förlust, inga poäng som dras och ingen tid som tar slut.</p>
-    <p>Fyra sträckor, som blir längre och längre. Efter två vält på samma sträcka hjälper Kotten till med en mjuk knuff, så att det aldrig fastnar. Ljudet är inspelad röst; ingen talsyntes används. Ljudet stängs av och på med knappen uppe till höger (valet sparas bara på enheten).</p>
-    <p>Koppling till Lgr22: rörelse och rumsuppfattning, att pröva och anpassa kraft (idrott och hälsa), samt att följa en enkel instruktion och hålla kvar en uppgift en stund.</p>
-    <p>Inga konton, ingen reklam, inga uppgifter om barn.</p>
-    <p><a href="larare.html">Mer för lärare och vuxna</a> · <a href="https://www.skolappar.org/app/rullatunnband">Mer om appen på Skolappar</a></p>
-    <p>Version 2 · uppdaterad 2026-12-13</p>
+<!-- Startskärmen (Skolappars upplägg): namn, en mening, Spela, raden, För dig som är vuxen, versionen -->
+<div id="start" class="lager">
+  <div class="kort">
+    <img class="figur" src="kotten/hej.svg" alt="" width="96" height="96">
+    <h1>Rulla tunnband</h1>
+    <p class="mening">Knuffa tunnbandet hela vägen fram till Kotten. Håll fingret – och släpp lagom!</p>
+    <button id="spela" class="huvud" type="button">Spela</button>
+    <p class="rad">Förskola–åk 1, idrott och hälsa. En omgång tar ungefär två minuter.</p>
+    <details>
+      <summary>För dig som är vuxen</summary>
+      <p><b>Lgr22, idrott och hälsa åk 1–3:</b> ”Lekar och andra enkla rörelseaktiviteter, inomhus och
+      utomhus.” (IDH.1-3.1.2)</p>
+      <p><b>Vad appen tränar:</b> den gamla leken att rulla tunnband. Barnet övar att dosera kraft –
+      en mjuk knuff när bandet saktat in är lagom, en för hård knuff välter det – och att pricka rätt
+      ögonblick för nästa knuff. Fyra sträckor per omgång, som blir längre och längre.</p>
+      <p><b>Hur den fungerar:</b> håll fingret på skärmen och släpp för att knuffa; ju längre fingret
+      hålls, desto hårdare knuff, och en ring runt bandet visar hur hård den blir (grönt är lagom).
+      Välter bandet eller stannar det reser Kotten upp det, och leken fortsätter på samma ställe. Efter
+      två vält på samma sträcka hjälper Kotten till med en mjuk knuff, så att det aldrig fastnar. Ingen
+      förlust och ingen klocka. Allt som sägs står också skrivet, så appen fungerar med ljudet av
+      (knappen uppe till höger).</p>
+      <p><b>Källor:</b> Wikipedia ”Hoop rolling”; Pieter Bruegel d.ä., <i>Barnlekar</i> (1560). Mer på
+      <a href="larare.html">lärarsidan</a>.</p>
+      <p><b>Credits:</b> Rösten är Shipholms svenska röst (OmniVoice), inspelad i förväg som ljudfiler.
+      <span class="attr">Voice: OmniVoice (k2-fsa, CC BY-NC). Built with Higgs Materials licensed from Boson AI USA, Inc., Copyright Boson AI USA, Inc., All Rights Reserved and Meta Llama 3 licensed under the Meta Llama 3 Community License, Copyright Meta Platforms, Inc., All Rights Reserved.</span>
+      Kotten är Skolappars figur. Grafik, kod och repliker är gjorda med AI när spelet byggdes; inget
+      skickas till någon AI när barnet spelar.</p>
+      <p>Inga konton, ingen reklam, inga uppgifter om barn.</p>
+      <p><a href="https://www.skolappar.org/app/rullatunnband">Mer om appen på Skolappar</a></p>
+      <p>Version 3 · uppdaterad 2026-12-13</p>
+    </details>
+    <p class="version">Version 3 · uppdaterad 2026-12-13 · <a href="larare.html#rosten">Röst: OmniVoice · CC BY-NC</a></p>
   </div>
-</details>
+</div>
 
-<script src="kotten.js"></script>
+<!-- Resultatet: stjärnor, X av Y, Spela igen och Tillbaka -->
+<div id="resultat" class="lager" hidden>
+  <div class="kort">
+    <img class="figur" src="kotten/jublar.svg" alt="" width="96" height="96">
+    <h2>Fest!</h2>
+    <div class="stjarnor" id="resStjarnor" role="img"></div>
+    <p class="res1" id="resRad1"></p>
+    <p class="res2" id="resRad2"></p>
+    <button id="igen" class="huvud" type="button">Spela igen</button>
+    <button id="tillbaka" class="andra" type="button">Tillbaka</button>
+  </div>
+</div>
+
+<script src="kotten-figur.js"></script>
 <script src="sma-ljud.js"></script>
 <script src="ljud/lines.js"></script>
 <script src="ljud/rosten.js"></script>
 <script src="ljudknapp.js"></script>
+<script src="skal.js"></script>
 <script src="app.js"></script>
 <script>
   /* offline efter första besöket */
