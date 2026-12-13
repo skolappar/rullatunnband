@@ -194,11 +194,12 @@
   function knuffa(kraft) {
     if (G.fas !== 'rullar' && G.fas !== 'fest') return;
     var dv = 40 + 235 * kraft;
+    var fore = G.v;   /* farten före knuffen: en hård knuff välter bara ett band som redan rullar fort */
     G.v += dv;
     G.knuffar++;
     G.tystT = 0; G.lagT = 0; G.hjalp = 0;
     ljudKnuff(kraft);
-    if (G.fas === 'rullar' && kraft > 0.93) valta('hard');
+    if (G.fas === 'rullar' && kraft > 0.93 && fore > 110) valta('hard');
     else if (G.fas === 'rullar' && G.v > MAXFART) valta('fort');
     else if (G.fas === 'rullar' && kraft > 0.02 && G.knuffar === 3) say('Så ja!');
   }
@@ -226,7 +227,7 @@
       G.stjFlyg.push({ x: L.hx, y: L.hy - 10, vx: (Math.random() - 0.5) * 260,
                        vy: -120 - Math.random() * 180, t: 0 });
     }
-    say(G.lvl >= RUNDOR.length - 1 ? 'Rätt! Du rullade hela vägen!' : 'Där är du! Så fint rullat!');
+    say(G.lvl >= RUNDOR.length - 1 ? 'Hurra! Du rullade hela vägen!' : 'Där är du! Så fint rullat!');
   }
 
   function fest() {
@@ -668,7 +669,9 @@
 
       /* Kotten som reser upp bandet */
       if (G.fas === 'valt') {
-        var hk = L.hx + L.r * (3.7 - 1.2 * Math.min(1, G.valtT / 0.5));
+        /* hon går fram tills handen når bandets kant och lyfter det */
+        var hand = L.hx + L.r * 1.05 + L.ks * 0.92 * 0.36;
+        var hk = hand + L.r * 1.4 * (1 - Math.min(1, G.valtT / 0.6));
         ritaKotten(hk, L.gy, L.ks * 0.92);
       }
 

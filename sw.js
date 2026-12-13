@@ -1,5 +1,5 @@
 /* Offline-cache för Rulla tunnband — bumpa CACHE när något i listan ändras. */
-var CACHE = 'kotten-tunnband-v3';
+var CACHE = 'kotten-tunnband-v4';
 var ASSETS = [
   './',
   'index.html',
@@ -27,10 +27,10 @@ var ASSETS = [
   'ljud/tunnband-05.mp3',
   'ljud/tunnband-06.mp3',
   'ljud/tunnband-07.mp3',
-  'ljud/tunnband-08.mp3',
-  'ljud/tunnband-09.mp3',
+    'ljud/tunnband-09.mp3',
   'ljud/tunnband-10.mp3',
-  'ljud/tunnband-11.mp3'
+  'ljud/tunnband-11.mp3',
+  'ljud/tunnband-12.mp3'
 ];
 
 self.addEventListener('install', function (e) {
