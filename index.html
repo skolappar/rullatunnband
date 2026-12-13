@@ -7,14 +7,18 @@
 <meta name="description" content="Rulla ett tunnband över ängen fram till Kotten. Håll fingret och släpp lagom – knuffa mjukt, inte för fort. Lek för barn 4–7 år.">
 <meta name="theme-color" content="#cfeaf6">
 <meta name="skolappar:kotten" content="top-left">
-<meta name="skolappar:version" content="1">
-<meta name="skolappar:updated" content="2026-12-06">
+<meta name="skolappar:version" content="2">
+<meta name="skolappar:updated" content="2026-12-13">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- Skolappars kodsnutt: anonyma räkningar av hur appen används, och klassläget (skolappar.event) -->
+<script src="https://www.skolappar.org/kotten.js" defer></script>
 <link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:title" content="Rulla tunnband">
 <meta property="og:description" content="Rulla tunnbandet ända fram till Kotten – lagom fort.">
-<meta property="og:image" content="https://rullatunnband.shipholm.dev/delningsbild.png">
+<link rel="canonical" href="https://rullatunnband.skolappar.org/">
+<meta property="og:url" content="https://rullatunnband.skolappar.org/">
+<meta property="og:image" content="https://rullatunnband.skolappar.org/delningsbild.png">
 <meta property="og:type" content="website">
 <style>
   :root { color-scheme: light; }
@@ -53,9 +57,11 @@
     <h2>Rulla tunnband</h2>
     <p>Ett gammalt rullspel: tunnbandet ska rulla hela vägen fram till Kotten. Barnet håller fingret på skärmen och släpper för att knuffa. Hur länge fingret hålls bestämmer hur hård knuffen blir – en mjuk knuff när bandet saktat in är lagom.</p>
     <p>Bandet saktar in av sig självt. Knuffar man när det redan rullar fort välter det, och stannar det helt lägger det sig ner. Då reser Kotten upp det igen och leken fortsätter på samma ställe. Det finns ingen förlust, inga poäng som dras och ingen tid som tar slut.</p>
-    <p>Fyra sträckor, som blir längre och längre. Efter två vält på samma sträcka hjälper Kotten till med en mjuk knuff, så att det aldrig fastnar. Ljudet är inspelad röst; ingen talsyntes används.</p>
+    <p>Fyra sträckor, som blir längre och längre. Efter två vält på samma sträcka hjälper Kotten till med en mjuk knuff, så att det aldrig fastnar. Ljudet är inspelad röst; ingen talsyntes används. Ljudet stängs av och på med knappen uppe till höger (valet sparas bara på enheten).</p>
     <p>Koppling till Lgr22: rörelse och rumsuppfattning, att pröva och anpassa kraft (idrott och hälsa), samt att följa en enkel instruktion och hålla kvar en uppgift en stund.</p>
-    <p><a href="larare.html">Mer för lärare och vuxna</a></p>
+    <p>Inga konton, ingen reklam, inga uppgifter om barn.</p>
+    <p><a href="larare.html">Mer för lärare och vuxna</a> · <a href="https://www.skolappar.org/app/rullatunnband">Mer om appen på Skolappar</a></p>
+    <p>Version 2 · uppdaterad 2026-12-13</p>
   </div>
 </details>
 
@@ -63,6 +69,7 @@
 <script src="sma-ljud.js"></script>
 <script src="ljud/lines.js"></script>
 <script src="ljud/rosten.js"></script>
+<script src="ljudknapp.js"></script>
 <script src="app.js"></script>
 <script>
   /* offline efter första besöket */

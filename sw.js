@@ -1,5 +1,5 @@
 /* Offline-cache för Rulla tunnband — bumpa CACHE när något i listan ändras. */
-var CACHE = 'kotten-tunnband-v1';
+var CACHE = 'kotten-tunnband-v2';
 var ASSETS = [
   './',
   'index.html',
@@ -7,6 +7,7 @@ var ASSETS = [
   'app.js',
   'kotten.js',
   'sma-ljud.js',
+  'ljudknapp.js',
   'manifest.webmanifest',
   'icon-180.png',
   'icon-512.png',

@@ -38,6 +38,7 @@
     return aktx;
   }
   function ton(f, dur, vol, typ, till) {
+    if (window.__tyst) return;   /* ljudknappen uppe till höger */
     var a = ac(); if (!a) return;
     var o = a.createOscillator(), g = a.createGain();
     o.type = typ || 'sine';
@@ -50,6 +51,7 @@
     o.start(); o.stop(a.currentTime + dur + 0.02);
   }
   function brus(dur, vol, frekvens) {
+    if (window.__tyst) return;
     var a = ac(); if (!a) return;
     var n = Math.max(1, Math.floor(a.sampleRate * dur));
     var buf = a.createBuffer(1, n, a.sampleRate);
@@ -83,10 +85,36 @@
 
   /* ---------------- röst ---------------- */
   var texten = '', textTid = 9;
+  /* say: svar på det barnet just gjorde – får avbryta det som sägs. */
   function say(t) {
     texten = t; textTid = 0;
     if (window.__rost && window.__rost(t)) return true; // röst från Shipholm
     return false;
+  }
+  /* sayKo: det spelet säger av sig självt (Kotten reser bandet, nästa sträcka) – väntar tills
+     repliken som spelas är klar, så att den inte klipps av. */
+  function sayKo(t) {
+    texten = t; textTid = 0;
+    if (window.__rostKo && window.__rostKo(t)) return true;
+    return say(t);
+  }
+
+  /* Skolappars kodsnutt (kotten.js): omgångar, nivåer och nya försök. Den laddas med defer från
+     skolappar.org och kan komma efter barnets första tryck – då väntar händelserna en stund
+     (högst 15 s). Går tyst förbi om den aldrig kommer. */
+  var skVantar = [], skForsok = 0;
+  function skKlar() { return !!(window.skolappar && typeof window.skolappar.event === 'function'); }
+  function skSkicka() {
+    if (skKlar()) {
+      var lista = skVantar; skVantar = [];
+      for (var i = 0; i < lista.length; i++) { try { window.skolappar.event(lista[i][0], lista[i][1]); } catch (e) {} }
+    } else if (++skForsok < 15) setTimeout(skSkicka, 1000);
+    else skVantar = [];
+  }
+  function sk(namn, varde) {
+    skVantar.push([namn, varde]);
+    if (skKlar()) skSkicka();
+    else if (skVantar.length === 1) { skForsok = 0; setTimeout(skSkicka, 1000); }
   }
 
   /* ---------------- rundor ---------------- */
@@ -127,6 +155,9 @@
     var bw = Math.max(190, Math.min(300, W * 0.30)), bh = Math.max(56, Math.min(76, H * 0.09));
     L.knappIgen = { x: W * 0.5 - bw / 2, y: H * 0.86 - bh, w: bw, h: bh };
     G.knapp = L.knapp; G.knappIgen = L.knappIgen;
+    /* ljudknappen (ljudknapp.js) under stjärnorna uppe till höger */
+    var sr = Math.max(9, Math.min(15, W * 0.013));
+    if (window.__ljudPlats) window.__ljudPlats(20 + sr * 1.3 + 12, 12);
   }
 
   function resize() {
@@ -149,8 +180,14 @@
     G.knuffar = 0; G.tips = 0; G.hjalp = 0;
     G.haller = false; G.hallT = 0; G.kraft = 0;
     G.fas = 'rullar'; G.fasT = 0;
-    if (n === 0) say('Rulla tunnbandet till Kotten!');
-    else say(n === 1 ? 'Nu blir det längre!' : 'Rulla igen!');
+    if (n === 0) {
+      G.tipsTot = 0;
+      say('Rulla tunnbandet till Kotten!');
+      sk('round_start');
+    } else {
+      sayKo(n === 1 ? 'Nu blir det längre!' : 'Rulla igen!');
+      sk('level', n + 1);
+    }
   }
 
   function knuffa(kraft) {
@@ -174,6 +211,7 @@
     ljudValt();
     say(orsak === 'fort' ? 'Oj, det gick för fort!' :
         (orsak === 'hard' ? 'Oj, för hård knuff!' : 'Oj, det stannade!'));
+    sk('hint');
   }
 
   function klarRunda() {
@@ -194,7 +232,9 @@
     G.stj = STJARNOR; G.kottenGlad = 1;
     G.x = 0; G.cam = 0; G.v = 0;
     ljudFest();
-    say('Fest! Du kan rulla tunnband!');
+    sayKo('Fest! Du kan rulla tunnband!');
+    /* fyra sträckor; varje gång bandet välte drar ned resultatet lite (inget vält = 100) */
+    sk('round_done', Math.round(100 * RUNDOR.length / (RUNDOR.length + G.tipsTot)));
     for (var i = 0; i < 70; i++) {
       G.partiklar.push({ x: Math.random() * W, y: -20 - Math.random() * H * 0.6,
                          vx: (Math.random() - 0.5) * 50, vy: 60 + Math.random() * 130,
@@ -254,7 +294,7 @@
     } else if (G.fas === 'valt') {
       G.valtT += dt;
       G.valtSkal = Math.min(1, G.valtT / 0.42);
-      if (G.valtT > 1.05 && !G.valtRes) { G.valtRes = true; ljudRes(); say('Jag reser upp det igen.'); }
+      if (G.valtT > 1.05 && !G.valtRes) { G.valtRes = true; ljudRes(); sayKo('Jag reser upp det igen.'); }
       if (G.valtT > 1.85) {
         G.valtRes = false;
         G.fas = 'rullar'; G.fasT = 0; G.v = 95; G.lagT = 0; G.tystT = 0;
@@ -332,7 +372,9 @@
     ctx.closePath();
     ctx.fillStyle = fylld ? K.guld : 'rgba(255,253,246,0.55)';
     ctx.fill();
-    if (fylld) { ctx.strokeStyle = K.guldK; ctx.lineWidth = Math.max(1.5, r * 0.16); ctx.stroke(); }
+    /* tomma stjärnor får en kant – annars syns de knappt mot den ljusa himlen */
+    ctx.strokeStyle = fylld ? K.guldK : 'rgba(120,100,70,0.45)';
+    ctx.lineWidth = Math.max(1.5, r * 0.16); ctx.stroke();
     ctx.restore();
   }
 
@@ -801,8 +843,14 @@
   };
 
   resize();
-  (function loop() {
-    update(1 / 60);
+  /* verklig tid mellan bilderna: med ett fast steg på 1/60 s gick leken dubbelt så fort på en
+     iPad med 120 Hz-skärm och långsammare på en seg platta */
+  var sist = performance.now();
+  (function loop(nu) {
+    nu = nu || performance.now();
+    var dt = Math.max(0, Math.min(0.05, (nu - sist) / 1000));
+    sist = nu;
+    update(dt);
     draw();
     requestAnimationFrame(loop);
   })();
